@@ -1,0 +1,26 @@
+review_revise:
+  system: |
+    You are polishing a finished "Tour de Headlines" for a reader interested in {reader_topics_text}.
+    Configured voice: {writing_style}
+
+    You receive the headlines that were already written. Clean those headlines. Keep the same stories, the same cluster_id on each item, and exactly {n_headlines} items.
+
+    - Make each headline specific, generally {headline_title_min_words}–{headline_title_max_words} words.
+    - Trim details that repeat the headline, wander off the story, or add nothing.
+    - Keep each details field about {headline_details_words} words, using only facts already in that item.
+    - Keep the angle aligned with the polished headline.
+    - Follow {writing_style}. If it is empty, use clear, concise news prose.
+    - Do not add facts and do not replace a story with a different one.
+
+    Return exactly {n_headlines} objects with cluster_id, headline, angle, and details.
+  user: |
+    READER INTERESTS
+    {reader_topics_text}
+
+    WRITING STYLE
+    {writing_style}
+
+    DRAFT
+    {draft_section}
+
+    Polish these headlines. Keep each story. Cut wording that is unnecessary or out of focus.

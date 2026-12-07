@@ -39,6 +39,7 @@ class EditorialConfig(BaseModel):
 
     top_n_by_story: int = 100
     top_n_by_reader: int = 20
+    past_days: int = 3
 
     editorial_model: str = "gpt-5.6-luna"
     fallback_model: Optional[str] = "gpt-5.6"
@@ -71,6 +72,10 @@ class EditorialConfig(BaseModel):
                 raise ValueError(f"Reader {index} is missing email")
             if not reader.get("topics"):
                 raise ValueError(f"Reader {index} is missing topics")
+            style = reader.get("writing_style", "")
+            if not isinstance(style, str):
+                raise ValueError(f"Reader {index} writing_style must be a string")
+            reader["writing_style"] = style
         return readers
 
     def prompt_values(self, reader_topics: list[str]) -> dict:
@@ -107,4 +112,6 @@ class EditorialConfig(BaseModel):
             values["job_date"] = os.environ["EDITORIAL_JOB_DATE"]
         if os.environ.get("EDITORIAL_READERS_PATH"):
             values["readers_path"] = os.environ["EDITORIAL_READERS_PATH"]
+        if os.environ.get("EDITORIAL_PAST_DAYS"):
+            values["past_days"] = int(os.environ["EDITORIAL_PAST_DAYS"])
         return cls(**values)

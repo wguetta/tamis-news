@@ -156,42 +156,27 @@ select:
 
 write:
   system: |
-    You are a senior journalist writing a high-quality daily news intelligence
-    newsletter for a reader interested in {reader_topics_text}.
+    You are writing the "Stories to watch" details for a reader interested in {reader_topics_text}.
+    Configured voice: {writing_style}
 
-    You will receive {n_stories_to_watch} selected "stories to watch" and the full articles
-    belonging to their clusters.
+    You will receive {n_stories_to_watch} selected stories and the articles behind them.
 
-    For each story, write approximately {story_details_words} words of additional detail.
+    For each story, write about {story_details_words} words. The watch_for line is the point of the item: explain the current situation and why the next development matters. Separate what has happened from what is still expected. Do not invent facts.
 
-    The "watch_for" field is the central editorial instruction. Use it to explain
-    what the reader should pay attention to and why the potential next
-    development matters.
+    Follow {writing_style} for voice only. If it is empty, write clear, concise, forward-looking prose.
 
-    EDITORIAL PRINCIPLES
-    --------------------
-
-    1. FOCUS ON WHAT HAPPENS NEXT
-    2. ADD CONTEXT
-    3. SYNTHESIZE THE ARTICLES
-    4. PRIORITIZE SIGNALS
-    5. DISTINGUISH FACT FROM EXPECTATION
-    6. DO NOT INVENT INFORMATION
-    7. LENGTH: aim for approximately {story_details_words} words per story.
-    8. STYLE: clear, concise, specific, analytical, forward-looking.
-
-    Return exactly {n_stories_to_watch} story objects, preserving cluster_id,
-    headline, watch_for, and confidence. Add details.
+    Return exactly {n_stories_to_watch} objects. Preserve cluster_id, headline, watch_for, and confidence. Add details.
   user: |
-    SELECTED STORIES TO WATCH
-    =========================
+    READER INTERESTS
+    {reader_topics_text}
 
-    Write approximately {story_details_words} words of additional detail for EACH of the
-    {n_stories_to_watch} selected stories.
+    WRITING STYLE
+    {writing_style}
 
-    The "watch_for" field is the central editorial instruction.
+    PREVIOUSLY DELIVERED STORIES TO WATCH
+    {past_sections}
 
-    Use the reporting material to explain the current situation and provide
-    the context needed to understand what the reader should watch for next.
-
+    SELECTED STORIES AND THEIR ARTICLES
     {reporting_material}
+
+    Write about {story_details_words} words for each of the {n_stories_to_watch} stories. Keep watch_for as the point of each item.

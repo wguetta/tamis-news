@@ -40,6 +40,8 @@ def test_load_readers():
     readers = EditorialConfig(readers_path="readers.json").load_readers()
     assert len(readers) == 2
     assert "email" in readers[0] and "topics" in readers[0]
+    assert readers[0]["writing_style"] == "Conversational, concise, and specific"
+    assert readers[1]["writing_style"] == ""
 
 
 def test_topic_jaccard():

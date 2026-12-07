@@ -1,10 +1,12 @@
 [
   {
     "email": "reader.one@example.com",
-    "topics": ["politics_and_government", "business_and_economy", "technology"]
+    "topics": ["politics_and_government", "business_and_economy", "technology"],
+    "writing_style": "Conversational, concise, and specific"
   },
   {
     "email": "reader.two@example.com",
-    "topics": ["entertainment_and_culture"]
+    "topics": ["entertainment_and_culture"],
+    "writing_style": ""
   }
 ]

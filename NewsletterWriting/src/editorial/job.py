@@ -84,7 +84,7 @@ def run_newsletters(config: EditorialConfig, s3=None, llm: LlmClient | None = No
 
     try:
         for reader in pending:
-            newsletter = write_for_reader(llm, reader, clusters, articles, config)
+            newsletter = write_for_reader(llm, reader, clusters, articles, config, s3=s3)
             send_reader_newsletter(newsletter)
             persist_newsletter(s3, config, newsletter, manifest)
             wrote.append(reader["email"])

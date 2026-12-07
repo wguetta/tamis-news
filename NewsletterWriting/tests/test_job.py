@@ -51,7 +51,7 @@ def test_run_skips_existing_and_writes_the_rest(tmp_path, monkeypatch):
             "clusters": [{"cluster_id": 1, "big_story_score": 1, "topics": []}],
         }
 
-    def fake_write(llm, reader, clusters, articles, config):
+    def fake_write(llm, reader, clusters, articles, config, s3=None):
         written.append(reader["email"])
         return _newsletter(reader["email"], reader["topics"])
 

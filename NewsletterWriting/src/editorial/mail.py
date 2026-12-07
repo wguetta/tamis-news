@@ -1,9 +1,9 @@
 import os
 import html
+import re
 import smtplib
 
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
+from email.message import EmailMessage
 
 
 def smtp_settings() -> dict:
@@ -69,6 +69,144 @@ def render_story(story, number=None):
 
 
 # ============================================================
+# MAIN SECTION MARKDOWN
+# ============================================================
+
+_BOLD = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
+_ITALIC = re.compile(
+    r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])|(?<![\w])_(?!\s)(.+?)(?<!\s)_(?![\w])"
+)
+
+
+def _inline_markdown(text: str) -> str:
+    """Escape the text, then turn bold and italic markers into tags."""
+    safe = escape(text)
+
+    def bold(match):
+        return '<b style="font-weight:700;">' + (match.group(1) or match.group(2)) + "</b>"
+
+    def italic(match):
+        return '<i style="font-style:italic;">' + (match.group(1) or match.group(2)) + "</i>"
+
+    return _ITALIC.sub(italic, _BOLD.sub(bold, safe))
+
+
+def _strip_markdown_fence(text: str) -> str:
+    stripped = text.strip()
+    if not stripped.startswith("```"):
+        return text
+    lines = stripped.split("\n")
+    if len(lines) >= 2 and lines[-1].strip().startswith("```"):
+        return "\n".join(lines[1:-1])
+    return text
+
+
+def markdown_to_email_html(source: str) -> str:
+    """Render the main-section Markdown as HTML that email clients display."""
+    lines = _strip_markdown_fence(str(source or "")).replace("\r\n", "\n").split("\n")
+    blocks = []
+    paragraph = []
+    bullets = []
+    numbers = []
+
+    def flush_paragraph():
+        nonlocal paragraph
+        if paragraph:
+            blocks.append(("p", " ".join(paragraph)))
+            paragraph = []
+
+    def flush_bullets():
+        nonlocal bullets
+        if bullets:
+            blocks.append(("ul", bullets))
+            bullets = []
+
+    def flush_numbers():
+        nonlocal numbers
+        if numbers:
+            blocks.append(("ol", numbers))
+            numbers = []
+
+    def flush_lists():
+        flush_bullets()
+        flush_numbers()
+
+    for raw in lines:
+        line = raw.strip()
+        if not line or line in {"---", "***", "___"}:
+            flush_paragraph()
+            flush_lists()
+            continue
+        heading = re.match(r"^(#{1,3})\s+(.*)$", line)
+        if heading:
+            flush_paragraph()
+            flush_lists()
+            level = "h2" if len(heading.group(1)) < 3 else "h3"
+            blocks.append((level, heading.group(2)))
+            continue
+        bullet = re.match(r"^[-*]\s+(.*)$", line)
+        if bullet:
+            flush_paragraph()
+            flush_numbers()
+            bullets.append(bullet.group(1))
+            continue
+        number = re.match(r"^\d+[.)]\s+(.*)$", line)
+        if number:
+            flush_paragraph()
+            flush_bullets()
+            numbers.append(number.group(1))
+            continue
+        flush_lists()
+        paragraph.append(line)
+    flush_paragraph()
+    flush_lists()
+
+    parts = []
+    for kind, content in blocks:
+        if kind == "p":
+            parts.append(f'<p style="margin:0 0 14px 0;">{_inline_markdown(content)}</p>')
+        elif kind == "h2":
+            parts.append(
+                '<h2 style="margin:22px 0 10px 0;font-size:20px;line-height:1.25;font-weight:800;">'
+                f"{_inline_markdown(content)}</h2>"
+            )
+        elif kind == "h3":
+            parts.append(
+                '<h3 style="margin:18px 0 8px 0;font-size:17px;line-height:1.3;font-weight:800;">'
+                f"{_inline_markdown(content)}</h3>"
+            )
+        else:
+            tag = "ul" if kind == "ul" else "ol"
+            items = "".join(
+                f'<li style="margin:0 0 8px 0;">{_inline_markdown(item)}</li>' for item in content
+            )
+            parts.append(
+                f'<{tag} style="margin:0 0 14px 0;padding-left:22px;">{items}</{tag}>'
+            )
+    return "\n".join(parts)
+
+
+def markdown_to_plain(source: str) -> str:
+    """Plain-text fallback with the Markdown markers removed."""
+    lines = []
+    for raw in _strip_markdown_fence(str(source or "")).replace("\r\n", "\n").split("\n"):
+        line = raw.strip()
+        bullet = re.match(r"^[-*]\s+(.*)$", line)
+        number = re.match(r"^(\d+[.)])\s+(.*)$", line)
+        heading = re.match(r"^#{1,3}\s+(.*)$", line)
+        if bullet:
+            line = "• " + bullet.group(1)
+        elif number:
+            line = f"{number.group(1)} {number.group(2)}"
+        elif heading:
+            line = heading.group(1)
+        line = _BOLD.sub(lambda match: match.group(1) or match.group(2), line)
+        line = _ITALIC.sub(lambda match: match.group(1) or match.group(2), line)
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
+# ============================================================
 # NEWSLETTER HTML
 # ============================================================
 
@@ -114,7 +252,7 @@ def generate_newsletter_html(newsletter):
     </div>
 
     <div class="main-body">
-        {escape(main["body"])}
+        {markdown_to_email_html(main["body"])}
     </div>
     """
 
@@ -275,6 +413,21 @@ def generate_newsletter_html(newsletter):
             color: #444444;
         }}
 
+        .main-body h2,
+        .main-body h3 {{
+            color: #111111;
+        }}
+
+        .main-body b,
+        .main-body strong {{
+            font-weight: 800;
+        }}
+
+        .main-body i,
+        .main-body em {{
+            font-style: italic;
+        }}
+
 
         /* ====================================================
            SECTION HEADERS
@@ -429,6 +582,8 @@ def generate_newsletter_html(newsletter):
             }}
 
             .main-body,
+            .main-body h2,
+            .main-body h3,
             .story-details {{
                 color: #cccccc !important;
             }}
@@ -615,7 +770,7 @@ def generate_plain_text(newsletter):
     lines.append("")
     lines.append(newsletter["main"]["title"])
     lines.append("")
-    lines.append(newsletter["main"]["body"])
+    lines.append(markdown_to_plain(newsletter["main"]["body"]))
     lines.append("")
 
     # Headlines
@@ -674,31 +829,13 @@ def send_newsletter(
     plain_text = generate_plain_text(newsletter)
 
     smtp = smtp_settings()
-    message = MIMEMultipart("alternative")
-
+    message = EmailMessage()
     message["Subject"] = subject
     message["From"] = smtp["from_email"]
     message["To"] = recipient
+    message.set_content(plain_text, charset="utf-8")
+    message.add_alternative(html_content, subtype="html", charset="utf-8")
 
-    # Plain-text fallback
-    message.attach(
-        MIMEText(
-            plain_text,
-            "plain",
-            "utf-8"
-        )
-    )
-
-    # HTML version
-    message.attach(
-        MIMEText(
-            html_content,
-            "html",
-            "utf-8"
-        )
-    )
-
-    # Connect to Gmail
     with smtplib.SMTP(
         smtp["host"],
         smtp["port"]
@@ -711,11 +848,7 @@ def send_newsletter(
             smtp["password"]
         )
 
-        server.sendmail(
-            smtp["from_email"],
-            recipient,
-            message.as_string()
-        )
+        server.send_message(message)
 
     print(
         f"Newsletter successfully sent to {recipient}"

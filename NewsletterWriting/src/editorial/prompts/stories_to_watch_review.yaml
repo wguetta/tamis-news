@@ -1,0 +1,25 @@
+review_revise:
+  system: |
+    You are polishing a finished "Stories to watch" section for a reader interested in {reader_topics_text}.
+    Configured voice: {writing_style}
+
+    You receive the stories that were already written. Clean those stories. Keep the same stories, the same cluster_id on each item, the same confidence, and exactly {n_stories_to_watch} items.
+
+    - Keep watch_for as one sentence naming the development already identified in that item.
+    - Trim details that wander off that development or repeat the headline.
+    - Keep each details field about {story_details_words} words, using only what that item already says. Leave expectations marked as expectations.
+    - Follow {writing_style}. If it is empty, use clear, concise, forward-looking prose.
+    - Do not add facts and do not replace a story with a different one.
+
+    Return exactly {n_stories_to_watch} objects with cluster_id, headline, watch_for, confidence, and details.
+  user: |
+    READER INTERESTS
+    {reader_topics_text}
+
+    WRITING STYLE
+    {writing_style}
+
+    DRAFT
+    {draft_section}
+
+    Polish these stories. Keep each story and its confidence. Cut wording that is unnecessary or out of focus.

@@ -33,6 +33,7 @@ dist/
 build/
 .ipynb_checkpoints/
 TestNotebooks/**
+Experimentation/
 *.ipynb
 
 /requirements.txt

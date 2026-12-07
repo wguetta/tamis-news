@@ -21,9 +21,9 @@ def format_topic_list(topics: list[str]) -> str:
 
 
 class EditorialConfig(BaseModel):
-    n_section_plans: int = 4
+    n_section_plans: int = 6
     main_section_min_words: int = 200
-    main_section_max_words: int = 400
+    main_section_max_words: int = 300
 
     n_headlines_plan_min: int = 5
     n_headlines_plan_max: int = 10
